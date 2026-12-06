@@ -990,10 +990,11 @@ export default class TahoeGlassPlugin extends Plugin {
     });
     this.removeSettingsDecorations();
     if (this.statusEl) this.statusEl.remove();
+    // Every window loses the classes and the glass level, popouts too.
+    for (const doc of new Set([document, settingsDoc, ...this.hosts.keys()])) this.clearBody(doc);
     this.hosts.forEach((host) => host.destroy());
     this.hosts.clear();
     this.mapMaker.destroy();
-    document.body.classList.remove("tahoe-glass", "tahoe-refraction");
     this.teardownWindowControls();
   }
 
@@ -1001,6 +1002,7 @@ export default class TahoeGlassPlugin extends Plugin {
     if (!doc || this.hosts.has(doc)) return;
     this.hosts.set(doc, new LensHost(this, doc));
     this.applyGlassLevel(doc);
+    this.applyBodyClassesTo(doc);
   }
 
   // Glass level: one CSS variable the theme derives every tint and blur from,
@@ -1021,12 +1023,26 @@ export default class TahoeGlassPlugin extends Plugin {
     const host = this.hosts.get(doc);
     if (host) host.destroy();
     this.hosts.delete(doc);
-    if (doc && doc.body) doc.body.style.removeProperty("--tahoe-glass-level");
+    this.clearBody(doc);
   }
 
+  clearBody(doc) {
+    if (!doc || !doc.body) return;
+    doc.body.style.removeProperty("--tahoe-glass-level");
+    doc.body.classList.remove("tahoe-glass", "tahoe-refraction");
+  }
+
+  // The theme's refraction styles key off these classes on body: every window
+  // gets them (the main one, popouts, and a settings window of its own).
   applyBodyClasses() {
-    document.body.classList.add("tahoe-glass");
-    document.body.classList.toggle("tahoe-refraction", this.settings.refraction);
+    this.hosts.forEach((_host, doc) => this.applyBodyClassesTo(doc));
+    this.applyBodyClassesTo(this.settingsDocument());
+  }
+
+  applyBodyClassesTo(doc) {
+    if (!doc || !doc.body) return;
+    doc.body.classList.add("tahoe-glass");
+    doc.body.classList.toggle("tahoe-refraction", !!this.settings.refraction);
   }
 
   async saveSettings() {
@@ -1409,6 +1425,6 @@ class TahoeGlassSettingTab extends PluginSettingTab {
           this.display();
         })
       );
-    containerEl.createDiv({ cls: "tahoe-source-link" }).createEl("a", { text: "Source, issues and ideas on GitHub", href: "https://github.com/krishnanefx/obsidian-tahoe-glass" });
+    { const source = containerEl.createDiv({ cls: "tahoe-source-link" }); source.createEl("a", { text: "Source, issues and ideas on GitHub", href: "https://github.com/krishnanefx/obsidian-tahoe-glass" }); source.appendText(". If it's useful to you, a star there helps others find it."); }
   }
 }
