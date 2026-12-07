@@ -885,7 +885,7 @@ export default class TahoeGlassPlugin extends Plugin {
     }
     this.recording = { frames, events, observers, started: Date.now() };
     this.recordTimer = window.setTimeout(() => this.finishRecording(), minutes * 60000);
-    new Notice(`Recording slow moments for ${minutes} minutes. Use Obsidian as usual, and do whatever feels slow.`, 7000);
+    new Notice(`Recording slow moments for ${minutes} ${minutes === 1 ? "minute" : "minutes"}. Use Obsidian as usual, and do whatever feels slow.`, 7000);
   }
 
   finishRecording(quiet = false) {
@@ -929,7 +929,7 @@ export default class TahoeGlassPlugin extends Plugin {
     console.debug("Tahoe Glass: slow moments", report);
     if (quiet) return;
     const top = Object.entries(report.timeInSlowFrames).slice(0, 3).map(([k, v]) => `${k} ${v} ms`).join(", ");
-    new Notice(report.slowFrames ? `${report.slowFrames} slow frames and ${r.events.length} slow clicks or keys in ${report.seconds} s. Most time: ${top}.${saved ? ` Saved the report to ${saved}.` : ""}` : `No slow moments in ${report.seconds} s.`, 10000);
+    new Notice(report.slowFrames ? `${report.slowFrames} slow ${report.slowFrames === 1 ? "frame" : "frames"} and ${r.events.length} slow ${r.events.length === 1 ? "click or key" : "clicks or keys"} in ${report.seconds} s. Most time: ${top}.${saved ? ` Saved the report to ${saved}.` : ""}` : `No slow moments in ${report.seconds} s.`, 10000);
   }
 
   /* Battery saver --------------------------------------------------------------- */
