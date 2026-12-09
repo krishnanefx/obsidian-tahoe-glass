@@ -738,6 +738,15 @@ class MapMaker {
   }
 }
 
+// The summary shown when a recording ends. Slow clicks or keys count even when
+// no frame was slow.
+function slowMomentsNotice(report, slowEvents, top, saved) {
+  if (!report.slowFrames && !slowEvents) return `No slow moments in ${report.seconds} s.`;
+  const frames = `${report.slowFrames} slow ${report.slowFrames === 1 ? "frame" : "frames"}`;
+  const events = `${slowEvents} slow ${slowEvents === 1 ? "click or key" : "clicks or keys"}`;
+  return `${frames} and ${events} in ${report.seconds} s.${top ? ` Most time: ${top}.` : ""}${saved ? ` Saved the report to ${saved}.` : ""}`;
+}
+
 export default class TahoeGlassPlugin extends Plugin {
   async onload() {
     await loadNode();
@@ -929,7 +938,7 @@ export default class TahoeGlassPlugin extends Plugin {
     console.debug("Tahoe Glass: slow moments", report);
     if (quiet) return;
     const top = Object.entries(report.timeInSlowFrames).slice(0, 3).map(([k, v]) => `${k} ${v} ms`).join(", ");
-    new Notice(report.slowFrames ? `${report.slowFrames} slow ${report.slowFrames === 1 ? "frame" : "frames"} and ${r.events.length} slow ${r.events.length === 1 ? "click or key" : "clicks or keys"} in ${report.seconds} s. Most time: ${top}.${saved ? ` Saved the report to ${saved}.` : ""}` : `No slow moments in ${report.seconds} s.`, 10000);
+    new Notice(slowMomentsNotice(report, r.events.length, top, saved), 10000);
   }
 
   /* Battery saver --------------------------------------------------------------- */
@@ -1428,3 +1437,4 @@ class TahoeGlassSettingTab extends PluginSettingTab {
     { const source = containerEl.createDiv({ cls: "tahoe-source-link" }); source.createEl("a", { text: "Source, issues and ideas on GitHub", href: "https://github.com/krishnanefx/obsidian-tahoe-glass" }); source.appendText(". If it's useful to you, a star there helps others find it."); }
   }
 }
+export { slowMomentsNotice };
