@@ -1038,7 +1038,7 @@ export default class TahoeGlassPlugin extends Plugin {
   clearBody(doc) {
     if (!doc || !doc.body) return;
     doc.body.style.removeProperty("--tahoe-glass-level");
-    doc.body.classList.remove("tahoe-glass", "tahoe-refraction");
+    doc.body.classList.remove("tahoe-glass", "tahoe-refraction", "tahoe-battery-saver");
   }
 
   // The theme's refraction styles key off these classes on body: every window
@@ -1052,6 +1052,8 @@ export default class TahoeGlassPlugin extends Plugin {
     if (!doc || !doc.body) return;
     doc.body.classList.add("tahoe-glass");
     doc.body.classList.toggle("tahoe-refraction", !!this.settings.refraction);
+    // A window opened while the battery saver is on starts out resting too.
+    doc.body.classList.toggle("tahoe-battery-saver", !!this.saving);
   }
 
   async saveSettings() {
