@@ -738,13 +738,20 @@ class MapMaker {
   }
 }
 
+// 5 → "5 s", 120 → "2 min", 90 → "1 min 30 s".
+function recordedFor(seconds) {
+  const n = Math.max(0, Math.round(Number(seconds) || 0));
+  if (n < 60) return `${n} s`;
+  return n % 60 ? `${Math.floor(n / 60)} min ${n % 60} s` : `${n / 60} min`;
+}
+
 // The summary shown when a recording ends. Slow clicks or keys count even when
 // no frame was slow.
 function slowMomentsNotice(report, slowEvents, top, saved) {
-  if (!report.slowFrames && !slowEvents) return `No slow moments in ${report.seconds} s.`;
+  if (!report.slowFrames && !slowEvents) return `No slow moments in ${recordedFor(report.seconds)}.`;
   const frames = `${report.slowFrames} slow ${report.slowFrames === 1 ? "frame" : "frames"}`;
   const events = `${slowEvents} slow ${slowEvents === 1 ? "click or key" : "clicks or keys"}`;
-  return `${frames} and ${events} in ${report.seconds} s.${top ? ` Most time: ${top}.` : ""}${saved ? ` Saved the report to ${saved}.` : ""}`;
+  return `${frames} and ${events} in ${recordedFor(report.seconds)}.${top ? ` Most time: ${top}.` : ""}${saved ? ` Saved the report to ${saved}.` : ""}`;
 }
 
 export default class TahoeGlassPlugin extends Plugin {
