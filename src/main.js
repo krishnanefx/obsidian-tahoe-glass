@@ -738,6 +738,26 @@ class MapMaker {
   }
 }
 
+// Where the time in slow frames went, most first: each script owner's time, the
+// browser's layout and drawing, and what is left over. Sources that took no time
+// are left out, so the summary never says "layout and drawing 0 ms".
+function timeInSlowFrames(frames) {
+  const time = {};
+  const add = (name, ms) => {
+    if (ms > 0) time[name] = (time[name] || 0) + ms;
+  };
+  for (const f of frames) {
+    let scripted = 0;
+    for (const s of f.scripts) {
+      add(s.owner, s.ms);
+      scripted += s.ms;
+    }
+    add("layout and drawing", f.layoutAndDraw);
+    add("other (unattributed)", f.ms - scripted - f.layoutAndDraw);
+  }
+  return Object.fromEntries(Object.entries(time).sort((a, b) => b[1] - a[1]));
+}
+
 // 5 → "5 s", 120 → "2 min", 90 → "1 min 30 s".
 function recordedFor(seconds) {
   const n = Math.max(0, Math.round(Number(seconds) || 0));
@@ -910,22 +930,12 @@ export default class TahoeGlassPlugin extends Plugin {
     this.recording = null;
     window.clearTimeout(this.recordTimer);
     r.observers.forEach((o) => o.disconnect());
-    const time = {};
-    for (const f of r.frames) {
-      let scripted = 0;
-      for (const s of f.scripts) {
-        time[s.owner] = (time[s.owner] || 0) + s.ms;
-        scripted += s.ms;
-      }
-      time["layout and drawing"] = (time["layout and drawing"] || 0) + f.layoutAndDraw;
-      const rest = f.ms - scripted - f.layoutAndDraw;
-      if (rest > 0) time["other (unattributed)"] = (time["other (unattributed)"] || 0) + rest;
-    }
+    const time = timeInSlowFrames(r.frames);
     const report = {
       recorded: new Date(r.started).toISOString(),
       seconds: Math.round((Date.now() - r.started) / 1000),
       slowFrames: r.frames.length,
-      timeInSlowFrames: Object.fromEntries(Object.entries(time).sort((a, b) => b[1] - a[1])),
+      timeInSlowFrames: time,
       slowestFrames: [...r.frames].sort((a, b) => b.ms - a.ms).slice(0, 15).map((f) => Object.assign({}, f, { scripts: f.scripts.sort((a, b) => b.ms - a.ms).slice(0, 4) })),
       slowInput: [...r.events].sort((a, b) => b.ms - a.ms).slice(0, 25),
     };
@@ -1446,4 +1456,4 @@ class TahoeGlassSettingTab extends PluginSettingTab {
     { const source = containerEl.createDiv({ cls: "tahoe-source-link" }); source.createEl("a", { text: "Source, issues and ideas on GitHub", href: "https://github.com/krishnanefx/obsidian-tahoe-glass" }); source.appendText(". If it's useful to you, a star there helps others find it."); }
   }
 }
-export { slowMomentsNotice };
+export { slowMomentsNotice, timeInSlowFrames };
