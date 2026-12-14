@@ -758,6 +758,19 @@ function timeInSlowFrames(frames) {
   return Object.fromEntries(Object.entries(time).sort((a, b) => b[1] - a[1]));
 }
 
+// 80 → "80 ms", 1500 → "1.5 s", 12000 → "12 s".
+function durationText(ms) {
+  const n = Math.round(Number(ms) || 0);
+  if (n < 1000) return `${n} ms`;
+  const s = (n / 1000).toFixed(1).replace(/\.0$/, "");
+  return `${s} s`;
+}
+
+// The three places the most time went, for the end-of-recording notice.
+function topTimes(timeInSlow) {
+  return Object.entries(timeInSlow).slice(0, 3).map(([k, v]) => `${k} ${durationText(v)}`).join(", ");
+}
+
 // 5 → "5 s", 120 → "2 min", 90 → "1 min 30 s".
 function recordedFor(seconds) {
   const n = Math.max(0, Math.round(Number(seconds) || 0));
@@ -954,7 +967,7 @@ export default class TahoeGlassPlugin extends Plugin {
     }
     console.debug("Tahoe Glass: slow moments", report);
     if (quiet) return;
-    const top = Object.entries(report.timeInSlowFrames).slice(0, 3).map(([k, v]) => `${k} ${v} ms`).join(", ");
+    const top = topTimes(report.timeInSlowFrames);
     new Notice(slowMomentsNotice(report, r.events.length, top, saved), 10000);
   }
 
@@ -1456,4 +1469,4 @@ class TahoeGlassSettingTab extends PluginSettingTab {
     { const source = containerEl.createDiv({ cls: "tahoe-source-link" }); source.createEl("a", { text: "Source, issues and ideas on GitHub", href: "https://github.com/krishnanefx/obsidian-tahoe-glass" }); source.appendText(". If it's useful to you, a star there helps others find it."); }
   }
 }
-export { slowMomentsNotice, timeInSlowFrames };
+export { slowMomentsNotice, timeInSlowFrames, topTimes };
