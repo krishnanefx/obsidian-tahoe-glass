@@ -740,7 +740,8 @@ class MapMaker {
 
 // Where the time in slow frames went, most first: each script owner's time, the
 // browser's layout and drawing, and what is left over. Sources that took no time
-// are left out, so the summary never says "layout and drawing 0 ms".
+// are left out, and so are those under half a millisecond in all (float noise such
+// as 0.3 - 0.1 - 0.2), so the summary never says "layout and drawing 0 ms".
 function timeInSlowFrames(frames) {
   const time = {};
   const add = (name, ms) => {
@@ -755,7 +756,7 @@ function timeInSlowFrames(frames) {
     add("layout and drawing", f.layoutAndDraw);
     add("other (unattributed)", f.ms - scripted - f.layoutAndDraw);
   }
-  return Object.fromEntries(Object.entries(time).sort((a, b) => b[1] - a[1]));
+  return Object.fromEntries(Object.entries(time).filter(([, ms]) => Math.round(ms) > 0).sort((a, b) => b[1] - a[1]));
 }
 
 // 80 → "80 ms", 1500 → "1.5 s", 12000 → "12 s".
