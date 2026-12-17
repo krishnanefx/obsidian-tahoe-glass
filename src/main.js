@@ -49,11 +49,12 @@ function levelName(level) {
   return LEVEL_STEPS.reduce((best, step) => (Math.abs(step[0] - n) < Math.abs(best[0] - n) ? step : best))[1];
 }
 
-// The next step up from the current level, wrapping from Tinted back to Clear.
+// The step after the one the level is shown as (see levelName), wrapping from Tinted
+// back to Clear, so a click always changes the name even for a slider value like 0.3.
 function nextLevel(level) {
-  const n = Number(level);
-  const next = LEVEL_STEPS.find((step) => step[0] > (Number.isFinite(n) ? n : 0.5) + 0.01);
-  return (next || LEVEL_STEPS[0])[0];
+  const name = levelName(level);
+  const i = LEVEL_STEPS.findIndex((step) => step[1] === name);
+  return LEVEL_STEPS[(i + 1) % LEVEL_STEPS.length][0];
 }
 
 // Header-card copy for Obsidian's own settings pages.
@@ -1470,4 +1471,4 @@ class TahoeGlassSettingTab extends PluginSettingTab {
     { const source = containerEl.createDiv({ cls: "tahoe-source-link" }); source.createEl("a", { text: "Source, issues and ideas on GitHub", href: "https://github.com/krishnanefx/obsidian-tahoe-glass" }); source.appendText(". If it's useful to you, a star there helps others find it."); }
   }
 }
-export { slowMomentsNotice, timeInSlowFrames, topTimes };
+export { levelName, nextLevel, slowMomentsNotice, timeInSlowFrames, topTimes };
