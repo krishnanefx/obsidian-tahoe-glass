@@ -764,7 +764,7 @@ function timeInSlowFrames(frames) {
 function durationText(ms) {
   const n = Math.round(Number(ms) || 0);
   if (n < 1000) return `${n} ms`;
-  const s = (n / 1000).toFixed(1).replace(/\.0$/, "");
+  const s = String(Math.round(n / 100) / 10); // half up: 1450 ms is 1.5 s
   return `${s} s`;
 }
 
