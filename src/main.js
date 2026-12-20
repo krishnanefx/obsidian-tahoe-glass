@@ -57,6 +57,12 @@ function nextLevel(level) {
   return LEVEL_STEPS[(i + 1) % LEVEL_STEPS.length][0];
 }
 
+// What the toggle command switches to: Tinted from Clear, Clear from anything else, going by
+// the name shown (see levelName), so a slider value like 0.3, shown as Balanced, acts like Balanced.
+function toggledLevel(level) {
+  return levelName(level) === "Clear" ? 1 : 0;
+}
+
 // Header-card copy for Obsidian's own settings pages.
 const PAGE_DESCRIPTIONS = {
   about: "Your account, app updates, language and the basics of how Obsidian works.",
@@ -827,7 +833,7 @@ export default class TahoeGlassPlugin extends Plugin {
       id: "toggle-clear-tinted",
       name: "Toggle Clear and Tinted glass",
       icon: "contrast",
-      callback: () => this.change((s) => (s.glassLevel = Number(s.glassLevel) < 0.5 ? 1 : 0), (s) => `Glass: ${levelName(s.glassLevel)}.`),
+      callback: () => this.change((s) => (s.glassLevel = toggledLevel(s.glassLevel)), (s) => `Glass: ${levelName(s.glassLevel)}.`),
     });
     this.addCommand({
       id: "toggle-battery-saver",
@@ -1471,4 +1477,4 @@ class TahoeGlassSettingTab extends PluginSettingTab {
     { const source = containerEl.createDiv({ cls: "tahoe-source-link" }); source.createEl("a", { text: "Source, issues and ideas on GitHub", href: "https://github.com/krishnanefx/obsidian-tahoe-glass" }); source.appendText(". If it's useful to you, a star there helps others find it."); }
   }
 }
-export { levelName, nextLevel, slowMomentsNotice, timeInSlowFrames, topTimes };
+export { levelName, nextLevel, toggledLevel, slowMomentsNotice, timeInSlowFrames, topTimes };
