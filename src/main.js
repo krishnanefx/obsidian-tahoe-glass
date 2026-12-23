@@ -63,6 +63,45 @@ function toggledLevel(level) {
   return levelName(level) === "Clear" ? 1 : 0;
 }
 
+// Settings pasted from the clipboard (what "Copy glass settings as JSON" writes): only known
+// settings of the right kind are taken, sliders are held to their ranges, anything else is left
+// out. Returns the accepted settings and how many entries were skipped, or null if the text
+// isn't a JSON object or holds nothing usable.
+const SETTING_RANGES = { glassLevel: [0, 1], strength: [0.25, 2], glowStrength: [0.25, 1.5] };
+const SETTING_CHOICES = { batterySaver: ["auto", "always", "off"] };
+
+function parseGlassSettings(text) {
+  let data;
+  try {
+    data = JSON.parse(String(text));
+  } catch {
+    return null;
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  const accepted = {};
+  let skipped = 0;
+  for (const key of Object.keys(data)) {
+    if (key === "look" || !Object.prototype.hasOwnProperty.call(DEFAULT_SETTINGS, key)) {
+      skipped++;
+      continue;
+    }
+    const value = data[key];
+    const kind = typeof DEFAULT_SETTINGS[key];
+    if (kind === "number" && typeof value === "number" && Number.isFinite(value)) {
+      const [lo, hi] = SETTING_RANGES[key] || [-Infinity, Infinity];
+      accepted[key] = Math.min(hi, Math.max(lo, value));
+    } else if (kind === "boolean" && typeof value === "boolean") {
+      accepted[key] = value;
+    } else if (kind === "string" && SETTING_CHOICES[key] && SETTING_CHOICES[key].includes(value)) {
+      accepted[key] = value;
+    } else {
+      skipped++;
+    }
+  }
+  if (!Object.keys(accepted).length) return null;
+  return { settings: accepted, skipped };
+}
+
 // Header-card copy for Obsidian's own settings pages.
 const PAGE_DESCRIPTIONS = {
   about: "Your account, app updates, language and the basics of how Obsidian works.",
@@ -868,6 +907,36 @@ export default class TahoeGlassPlugin extends Plugin {
         }
       },
     });
+    this.addCommand({
+      id: "paste-glass-settings",
+      name: "Paste glass settings from the clipboard",
+      icon: "clipboard-paste",
+      callback: async () => {
+        let text = "";
+        try {
+          text = await navigator.clipboard.readText();
+        } catch {
+          new Notice("Couldn't read the clipboard.");
+          return;
+        }
+        const parsed = parseGlassSettings(text);
+        if (!parsed) {
+          new Notice("The clipboard doesn't hold glass settings. Use \u201cCopy glass settings as JSON\u201d first.");
+          return;
+        }
+        const count = Object.keys(parsed.settings).length;
+        await this.change(
+          (s) => Object.assign(s, parsed.settings),
+          () => `Pasted ${count} glass ${count === 1 ? "setting" : "settings"}${parsed.skipped ? ` (skipped ${parsed.skipped})` : ""}.`
+        );
+        this.powerChanged();
+        if (Platform.isMacOS) {
+          this.teardownWindowControls();
+          const doc = this.settingsDocument();
+          if (this.settings.windowControls && doc) this.placeWindowControls(doc);
+        }
+      },
+    });
 
     this.app.workspace.onLayoutReady(() => {
       this.addHost(document);
@@ -1477,4 +1546,4 @@ class TahoeGlassSettingTab extends PluginSettingTab {
     { const source = containerEl.createDiv({ cls: "tahoe-source-link" }); source.createEl("a", { text: "Source, issues and ideas on GitHub", href: "https://github.com/krishnanefx/obsidian-tahoe-glass" }); source.appendText(". If it's useful to you, a star there helps others find it."); }
   }
 }
-export { levelName, nextLevel, toggledLevel, slowMomentsNotice, timeInSlowFrames, topTimes };
+export { parseGlassSettings, levelName, nextLevel, toggledLevel, slowMomentsNotice, timeInSlowFrames, topTimes };

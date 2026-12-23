@@ -21,6 +21,8 @@ It needs the Tahoe theme: with another theme there's no glass for it to bend.
 - **Window controls in the settings sidebar** (macOS): the Settings window's close, minimise and zoom buttons sit inside its floating sidebar.
 - **Reset to defaults**: puts every setting above back to how it came.
 
+To move your look to another vault or Mac, run *Copy glass settings as JSON* in one and *Paste glass settings from the clipboard* in the other. Only known settings of the right kind are taken, sliders are held to their range, and anything else is skipped.
+
 If anything feels slow, *Record slow moments for 2 minutes* notes every frame over 50 ms and whose code ran in it, and saves a report you can share in an issue.
 
 Desktop only; made on macOS.
