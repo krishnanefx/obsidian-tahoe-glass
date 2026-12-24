@@ -72,8 +72,10 @@ const SETTING_CHOICES = { batterySaver: ["auto", "always", "off"] };
 
 function parseGlassSettings(text) {
   let data;
+  // Settings shared in a note or an issue sit in a ```json fence: take what's inside it.
+  const fenced = /^\uFEFF?\s*```[a-z]*\s*\n([\s\S]*?)\n?\s*```\s*$/i.exec(String(text));
   try {
-    data = JSON.parse(String(text));
+    data = JSON.parse(fenced ? fenced[1] : String(text).replace(/^\uFEFF/, ""));
   } catch {
     return null;
   }
