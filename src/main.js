@@ -74,10 +74,15 @@ function parseGlassSettings(text) {
   let data;
   // Settings shared in a note or an issue sit in a ```json (or ~~~ or four-backtick) fence: take what's inside it.
   const fenced = /^\uFEFF?\s*(?:`{3,}|~{3,})[a-z]*\s*\n([\s\S]*?)\n?\s*(?:`{3,}|~{3,})\s*$/i.exec(String(text));
+  const body = fenced ? fenced[1] : String(text).replace(/^\uFEFF/, "");
   try {
-    data = JSON.parse(fenced ? fenced[1] : String(text).replace(/^\uFEFF/, ""));
+    data = JSON.parse(body);
   } catch {
-    return null;
+    try {
+      data = JSON.parse(body.replace(/,(\s*[}\]])/g, "$1")); // a trailing comma, left when the last line of a pasted block was deleted
+    } catch {
+      return null;
+    }
   }
   if (!data || typeof data !== "object" || Array.isArray(data)) return null;
   const accepted = {};
