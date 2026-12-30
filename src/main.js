@@ -75,15 +75,17 @@ function parseGlassSettings(text) {
   // Settings shared in a note or an issue sit in a ```json (or ~~~ or four-backtick) fence: take what's inside it.
   const fenced = /^\uFEFF?\s*(?:`{3,}|~{3,})[a-z]*\s*\n([\s\S]*?)\n?\s*(?:`{3,}|~{3,})\s*$/i.exec(String(text));
   const body = fenced ? fenced[1] : String(text).replace(/^\uFEFF/, "");
-  try {
-    data = JSON.parse(body);
-  } catch {
+  // As typed; then without a trailing comma (left when the last line of a pasted block was deleted); then with straight quotes (a word processor or chat app turns " into “ ”).
+  const straight = body.replace(/[\u201C\u201D\u201E\u201F]/g, '"');
+  for (const attempt of [body, body.replace(/,(\s*[}\]])/g, "$1"), straight, straight.replace(/,(\s*[}\]])/g, "$1")]) {
     try {
-      data = JSON.parse(body.replace(/,(\s*[}\]])/g, "$1")); // a trailing comma, left when the last line of a pasted block was deleted
+      data = JSON.parse(attempt);
+      break;
     } catch {
-      return null;
+      // try the next form
     }
   }
+  if (data === undefined) return null;
   if (!data || typeof data !== "object" || Array.isArray(data)) return null;
   const accepted = {};
   let skipped = 0;
