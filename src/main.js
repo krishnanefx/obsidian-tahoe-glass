@@ -74,7 +74,8 @@ function parseGlassSettings(text) {
   let data;
   // Settings shared in a note or an issue sit in a ```json (or ~~~ or four-backtick) fence: take what's inside it.
   const fenced = /^\uFEFF?\s*(?:`{3,}|~{3,})[a-z]*\s*\n([\s\S]*?)\n?\s*(?:`{3,}|~{3,})\s*$/i.exec(String(text));
-  const body = fenced ? fenced[1] : String(text).replace(/^\uFEFF/, "");
+  const inline = !fenced && /^\uFEFF?\s*`([^`][\s\S]*?)`\s*$/.exec(String(text)); // or between single backticks, as inline code
+  const body = fenced ? fenced[1] : inline ? inline[1] : String(text).replace(/^\uFEFF/, "");
   // As typed; then without a trailing comma (left when the last line of a pasted block was deleted); then with straight quotes (a word processor or chat app turns " into “ ”).
   const straight = body.replace(/[\u201C\u201D\u201E\u201F]/g, '"');
   for (const attempt of [body, body.replace(/,(\s*[}\]])/g, "$1"), straight, straight.replace(/,(\s*[}\]])/g, "$1")]) {
