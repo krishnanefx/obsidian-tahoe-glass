@@ -72,6 +72,10 @@ const SETTING_CHOICES = { batterySaver: ["auto", "always", "off"] };
 
 function parseGlassSettings(text) {
   let data;
+  // Settings copied out of a quote or a callout ("> {", "> }") arrive with "> " at the start of every line: drop it.
+  const lines = String(text).split(/\r?\n/);
+  const quoted = lines.filter((l) => l.trim());
+  if (quoted.length && quoted.every((l) => /^\s*>/.test(l))) text = lines.map((l) => l.replace(/^\s*> ?/, "")).join("\n");
   // Settings shared in a note or an issue sit in a ```json (or ~~~ or four-backtick) fence: take what's inside it.
   const fenced = /^\uFEFF?\s*(?:`{3,}|~{3,})[a-z]*\s*\n([\s\S]*?)\n?\s*(?:`{3,}|~{3,})\s*$/i.exec(String(text));
   const inline = !fenced && /^\uFEFF?\s*`([^`][\s\S]*?)`\s*$/.exec(String(text)); // or between single backticks, as inline code
